@@ -1,5 +1,16 @@
-# If you come from bash you might have to change your $PATH.
-# export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
+if [[ "$OSTYPE" == darwin* ]]; then
+  case "$(uname -m)" in
+    arm64) brew_bin=/opt/homebrew/bin/brew ;;
+    x86_64) brew_bin=/usr/local/bin/brew ;;
+  esac
+  [[ -x "$brew_bin" ]] || brew_bin="$(command -v brew)"
+  if [[ -n "$brew_bin" ]]; then
+    eval "$("$brew_bin" shellenv zsh)"
+  fi
+  unset brew_bin
+fi
+typeset -U path
+path=("$HOME/.local/bin" $path)
 
 # Path to your Oh My Zsh installation.
 export ZSH="$HOME/.oh-my-zsh"
@@ -120,9 +131,6 @@ fi
 alias rm='rm -i'
 #alias cat='batcat --style=plain --paging=never'
 
-# Added by Antigravity CLI installer
-export PATH="${HOME}/.local/bin:$PATH"
-
 if [[ "$(uname -s)" == Linux && "$(uname -r)" == *[Aa][Nn][Dd][Rr][Oo][Ii][Dd]* ]]; then
   code() {
     killall -9 code 2>/dev/null
@@ -177,11 +185,10 @@ tmux() {
   command tmux -u "$@"
 }
 
-if [[ -s "$HOME/.config/1password/service-account-token" ]]; then
-  export OP_SERVICE_ACCOUNT_TOKEN="$(< "$HOME/.config/1password/service-account-token")"
-fi
-
-
-
-# Added by Antigravity CLI installer
-export PATH="/home/plosco/.local/bin:$PATH"
+() {
+  setopt localoptions noxtrace
+  local file="$HOME/.config/1password/service-account-token"
+  if [[ -z "${OP_SERVICE_ACCOUNT_TOKEN:-}" && -f "$file" && ! -L "$file" && -O "$file" && -s "$file" ]]; then
+    export OP_SERVICE_ACCOUNT_TOKEN="$(< "$file")"
+  fi
+}

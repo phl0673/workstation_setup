@@ -16,6 +16,8 @@ case "$(uname -s)" in
   *) die "Plateforme non prise en charge" ;;
 esac
 
+configure_git_identity
+
 if gh auth status >/dev/null 2>&1; then
   log_info "GitHub CLI : authentification confirmée"
 else
@@ -25,7 +27,7 @@ fi
 log "Installation de Oh My Zsh"
 if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
   installer="$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
-  RUNZSH=no CHSH=no sh -c "$installer" "" --unattended
+  KEEP_ZSHRC=yes RUNZSH=no CHSH=no sh -c "$installer" "" --unattended
 else
   log_ignored "Oh My Zsh déjà installé"
 fi
@@ -36,13 +38,14 @@ log "Installation de Codex"
 if ! command -v codex >/dev/null 2>&1; then
     curl -fsSL https://chatgpt.com/codex/install.sh | sh
 fi
+codex --version || die "Codex CLI indisponible"
 log_success "Codex installed"
 
 log "Installation de Antigravity CLI"
 if ! command -v agy >/dev/null 2>&1; then
-  curl -fsSL https://antigravity.google/cli/install.sh | bash
+  curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir "$HOME/.local/bin"
 fi
-agy --version || die "Vérifier la compatibilité Antigravity CLI avec $(uname -m) et la glibc"
+agy --version || die "Vérifier la compatibilité Antigravity CLI avec $(uname -s) $(uname -m)"
 log_success "Antigravity CLI installé"
 
 log "Installation de LazyVim"
@@ -55,25 +58,6 @@ else
 fi
 
 log_success "Installation & config de LazyVim"
-
-log "Préparation de 1Password CLI"
-
-OP_CONFIG_DIR="$HOME/.config/1password"
-OP_TOKEN_FILE="$OP_CONFIG_DIR/service-account-token"
-
-mkdir -p "$OP_CONFIG_DIR"
-chmod 700 "$OP_CONFIG_DIR"
-
-[[ ! -L "$OP_TOKEN_FILE" ]] || die "Lien symbolique inattendu : $OP_TOKEN_FILE"
-if [[ ! -e "$OP_TOKEN_FILE" ]]; then
-  install -m 600 /dev/null "$OP_TOKEN_FILE"
-  log_info "Token file created: $OP_TOKEN_FILE"
-else
-  chmod 600 "$OP_TOKEN_FILE"
-  log_ignored "Token 1Password déjà présent"
-fi
-
-log_success "Préparation de 1Password CLI"
 
 log "Installation de Synology Decrypt"
 SYNOLOGY_DECRYPT_DIR="$HOME/dev/synology-decrypt"
@@ -113,50 +97,15 @@ PYTHONPATH="$SYNOLOGY_DECRYPT_DIR" \
 
 mkdir -p "$HOME/.ssh"
 chmod 700 "$HOME/.ssh"
-# La connexion n'est nécessaire que pour les clés absentes.
-prepare_service_account() {
-  if [[ -z "${OP_SERVICE_ACCOUNT_TOKEN:-}" && -s "$OP_TOKEN_FILE" ]]; then
-    OP_SERVICE_ACCOUNT_TOKEN="$(< "$OP_TOKEN_FILE")"
-  fi
-  if [[ ! "${OP_SERVICE_ACCOUNT_TOKEN:-}" =~ [^[:space:]] ]]; then
-    log_warn "Jeton 1Password absent. Renseigner $OP_TOKEN_FILE ou OP_SERVICE_ACCOUNT_TOKEN puis relancer."
-    return 1
-  fi
-  export OP_SERVICE_ACCOUNT_TOKEN
-  if ! op vault list </dev/null >/dev/null 2>&1; then
-    log_warn "Authentification 1Password indisponible. Vérifier le jeton de service et la connexion puis relancer."
-    return 1
-  fi
-}
-
-# Vérifier le compte une seule fois, sans bloquer la validation des clés locales.
-provision_account_key() {
-  if [[ ! -e "$1" && ! -L "$1" ]]; then
-    if [[ "$auth" == unchecked ]]; then
-      if prepare_service_account; then
-        auth=ready
-      else
-        auth=unavailable
-      fi
-    fi
-    [[ "$auth" == ready ]] || return 0
-  fi
-  provision_key "$@"
-}
-
-# Le jeton lu depuis le fichier reste limité à ce sous-shell.
-(
-  auth=unchecked
-  while read -r item filename algorithm; do
-    provision_account_key "$HOME/.ssh/$filename" "op://cli-access-only/$item/private_key?ssh-format=openssh" "$algorithm"
-  done <<'KEYS'
+while read -r item filename algorithm; do
+  provision_key "$HOME/.ssh/$filename" "op://cli-access-only/$item/private_key?ssh-format=openssh" "$algorithm"
+done <<'KEYS'
 SSH-GitHub id_ed25519 ssh-ed25519
 SSH-LNX id_ed25519_lnx ssh-ed25519
 SSH-NAS id_rsa_nas ssh-rsa
 SSH-MAC id_ed25519_mac ssh-ed25519
 KEYS
-  provision_account_key "$PRIVATE_KEY_FILE" "op://cli-access-only/Synology-CloudSync-PrivateKey/private_key" pem
-)
+provision_key "$PRIVATE_KEY_FILE" "op://cli-access-only/Synology-CloudSync-PrivateKey/private_key" pem
 if [[ -s "$PRIVATE_KEY_FILE" ]]; then
   echo
   log_info "Clé privée Synology :"
@@ -199,10 +148,11 @@ log_success "Configuration des outils (zsh, vim, lazy)"
 # Synchronisation des plugins et outils LSP
 # ==========================================================
 
-log "Synchronisation de LazyVim et installation des outils Mason"
-nvim --headless "+Lazy! sync" +qa
-nvim --headless "+Lazy! load mason.nvim" \
-  "+MasonInstall bash-language-server shellcheck shfmt" +qa
+log "Installation des plugins LazyVim manquants et des outils Mason"
+check_npm_cache
+nvim --headless "+Lazy! install" +qa || die "Installation des plugins LazyVim impossible"
+nvim --headless -u NONE -i NONE -l "$SETUP_DIR/provision-mason.lua" "$CONFIG_DIR/shell.lua" ||
+  die "Échec du provisionnement Mason (voir les diagnostics ci-dessus)"
 echo
 log_success "Outils LSP"
 

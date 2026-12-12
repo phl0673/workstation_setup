@@ -32,6 +32,10 @@ sudo apt upgrade -y
 sudo apt install -y git curl wget gnupg zsh zenity xdg-desktop-portal-gtk eza bat tmux \
   build-essential ripgrep fd-find unzip nodejs lz4 python3 python3-venv openssl shellcheck openssh-client gh ca-certificates
 
+if ! command -v npm >/dev/null 2>&1; then
+  sudo apt install -y npm
+fi
+
 log_success "Mise à jour du système et installation des paquets de base"
 
 if [[ "$PLATFORM" == ubuntu ]]; then
@@ -100,6 +104,7 @@ else
 fi
 
 log_success "Installation de 1Password CLI"
+prepare_service_account
 
 log "Configuration du switch automatique vers Zsh dans ~/.bashrc"
 # shellcheck disable=SC2016

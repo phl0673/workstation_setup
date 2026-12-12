@@ -89,6 +89,23 @@ die() {
   exit 1
 }
 
+configure_git_identity() {
+  local key value default
+  for key in user.name user.email; do
+    case "$key" in
+      user.name) default=PL ;;
+      user.email) default=pl@me.com ;;
+    esac
+    value="$(git config --global --get "$key")" || {
+      [[ $? == 1 ]] || die "Lecture Git impossible : $key"
+      value=""
+    }
+    if [[ -z "$value" ]]; then
+      git config --global --replace-all "$key" "$default" '^$' || die "Configuration Git impossible : $key"
+    fi
+  done
+}
+
 require_file() {
   [[ -f "$1" ]] || die "Fichier introuvable : $1"
 }
@@ -122,6 +139,68 @@ link_config() {
   log_info "Link done: $source -> $target"
 }
 
+service_account_valid() {
+  set +x
+  [[ -n "${OP_SERVICE_ACCOUNT_TOKEN:-}" && "$OP_SERVICE_ACCOUNT_TOKEN" != *[[:space:]]* ]] &&
+    op vault get cli-access-only </dev/null >/dev/null 2>&1
+}
+
+# Écriture atomique après validation, sans passer le jeton en argument externe.
+save_service_account() (
+  set +x
+  umask 077
+  local tmp
+  tmp="$(mktemp "$1.tmp.XXXXXX")" || exit 1
+  trap 'rm -f "$tmp"' EXIT
+  trap 'exit 1' HUP INT TERM
+  builtin printf '%s\n' "$OP_SERVICE_ACCOUNT_TOKEN" > "$tmp" &&
+    chmod 600 "$tmp" && mv -f "$tmp" "$1"
+)
+
+prepare_service_account() {
+  set +x
+  local dir="$HOME/.config/1password" file
+  file="$dir/service-account-token"
+  command -v op >/dev/null || die "CLI 1Password indisponible"
+  # Les variables Connect sont prioritaires sur le compte de service.
+  unset OP_CONNECT_HOST OP_CONNECT_TOKEN
+  [[ ! -L "$dir" ]] || die "Lien symbolique inattendu : $dir"
+  (umask 077; mkdir -p "$dir") && [[ -O "$dir" ]] && chmod 700 "$dir" ||
+    die "Répertoire 1Password non sécurisé : $dir"
+  [[ ! -L "$file" ]] || die "Lien symbolique inattendu : $file"
+  if [[ -e "$file" ]]; then
+    [[ -f "$file" && -O "$file" ]] && chmod 600 "$file" ||
+      die "Fichier de jeton non sécurisé : $file"
+  fi
+
+  export OP_SERVICE_ACCOUNT_TOKEN
+  local supplied="${OP_SERVICE_ACCOUNT_TOKEN:-}"
+  if ! service_account_valid; then
+    OP_SERVICE_ACCOUNT_TOKEN=""
+    if [[ -s "$file" ]]; then
+      OP_SERVICE_ACCOUNT_TOKEN="$(< "$file")"
+    fi
+    # op ne garantit pas de codes distincts pour le réseau et les droits.
+    if [[ "$OP_SERVICE_ACCOUNT_TOKEN" == "$supplied" ]] || ! service_account_valid; then
+      if [[ -n "$supplied" || -s "$file" ]]; then
+        die "Accès à cli-access-only impossible. Vérifier le réseau, le service 1Password et les droits. Jeton conservé. Réessayer ou fournir OP_SERVICE_ACCOUNT_TOKEN."
+      fi
+      [[ -t 0 ]] || die "Accès à cli-access-only impossible. Fournir OP_SERVICE_ACCOUNT_TOKEN ou relancer dans un terminal."
+      printf 'Jeton du compte de service 1Password (saisie masquée) : ' >&2
+      if ! IFS= read -rs OP_SERVICE_ACCOUNT_TOKEN; then
+        printf '\n' >&2
+        die "Saisie du jeton 1Password interrompue."
+      fi
+      printf '\n' >&2
+      service_account_valid || die "Accès à cli-access-only impossible. Vérifier le réseau, le service 1Password, les droits et le jeton."
+    fi
+  fi
+  if [[ ! -s "$file" || "$(< "$file")" != "$OP_SERVICE_ACCOUNT_TOKEN" ]]; then
+    save_service_account "$file" || die "Enregistrement du jeton 1Password impossible."
+  fi
+  log_success "Accès 1Password à cli-access-only confirmé"
+}
+
 # Le sous-shell limite le umask, les variables sensibles et le nettoyage.
 provision_key() (
   set +x
@@ -139,14 +218,13 @@ provision_key() (
   else
     candidate="$work/private"
     if [[ -z "${OP_SERVICE_ACCOUNT_TOKEN:-}" ]] || ! op read "$reference" </dev/null >"$candidate" 2>/dev/null; then
-      log_warn "Clé absente : $target. Vérifier le coffre, les droits et la référence $reference puis relancer."
-      exit 0
+      die "Lecture 1Password impossible : $target. Vérifier les droits et la référence $reference."
     fi
     chmod 600 "$candidate"
   fi
 
   if [[ "$type" == pem ]]; then
-    openssl pkey -in "$candidate" -passin pass: -noout -check >/dev/null 2>&1 ||
+    "${OPENSSL_BIN:-openssl}" pkey -in "$candidate" -passin pass: -noout -check >/dev/null 2>&1 ||
       die "Clé Synology invalide ou protégée : $target"
   else
     ssh-keygen -y -P '' -f "$candidate" >"$work/public" 2>/dev/null ||
@@ -176,3 +254,15 @@ provision_key() (
     chmod 644 "$target.pub"
   fi
 )
+
+check_npm_cache() {
+  local cache foreign
+  cache="$(npm config get cache)" || die "Impossible de déterminer le cache npm"
+  [[ "$cache" == /* ]] || die "Chemin de cache npm invalide : $cache"
+  [[ -e "$cache" ]] || return 0
+  [[ -d "$cache" ]] || die "Cache npm invalide : $cache"
+  foreign="$(find -H "$cache" ! -user "$(id -u)" -print)" ||
+    die "Impossible de vérifier les propriétaires du cache npm : $cache"
+  [[ -z "$foreign" ]] ||
+    die "Cache npm : propriétaire différent de $(id -un) pour ${foreign%%$'\n'*}. Vérifier les droits manuellement."
+}
