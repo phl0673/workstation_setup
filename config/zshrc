@@ -75,7 +75,7 @@ ZSH_THEME="plosco"
 # Add wisely, as too many plugins slow down shell startup.
 plugins=(git)
 
-source $ZSH/oh-my-zsh.sh
+source "$ZSH/oh-my-zsh.sh"
 
 # User configuration
 
@@ -106,29 +106,37 @@ source $ZSH/oh-my-zsh.sh
 # alias zshconfig="mate ~/.zshrc"
 # alias ohmyzsh="mate ~/.oh-my-zsh"
 
-code() {
-  killall -9 code 2>/dev/null
-  /usr/bin/code --no-sandbox --disable-gpu --ozone-platform=wayland "$@"
-}
-
-source ${HOME}/.venv/bin/activate
+[[ -f "$HOME/.venv/bin/activate" ]] && source "$HOME/.venv/bin/activate"
 
 alias ll="eza -la --git --time-style=relative"
 alias la="eza -a --git --time-style=relative"
 alias tree="eza --tree --level=2 --ignore-glob='.git|node_modules|__pycache__|.venv'"
 alias nano="vi"
-alias cat='batcat --paging=never'
+if command -v batcat >/dev/null; then
+  alias cat='batcat --paging=never'
+elif command -v bat >/dev/null; then
+  alias cat='bat --paging=never'
+fi
 alias rm='rm -i'
 #alias cat='batcat --style=plain --paging=never'
 
 # Added by Antigravity CLI installer
-export PATH="/home/droid/.local/bin:$PATH"
+export PATH="${HOME}/.local/bin:$PATH"
 
-export WAYLAND_DISPLAY=wayland-0
-export XKB_DEFAULT_LAYOUT=fr
-export XKB_DEFAULT_VARIANT=azerty
+if [[ "$(uname -s)" == Linux && "$(uname -r)" == *[Aa][Nn][Dd][Rr][Oo][Ii][Dd]* ]]; then
+  code() {
+    killall -9 code 2>/dev/null
+    /usr/bin/code --no-sandbox --disable-gpu --ozone-platform=wayland "$@"
+  }
 
-(xkbcomp ~/.xkb_layout $DISPLAY 2>/dev/null &)
+  export WAYLAND_DISPLAY=wayland-0
+  export XKB_DEFAULT_LAYOUT=fr
+  export XKB_DEFAULT_VARIANT=azerty
+
+  if [[ -n "$DISPLAY" && -f "$HOME/.xkb_layout" ]] && command -v xkbcomp >/dev/null; then
+    (xkbcomp "$HOME/.xkb_layout" "$DISPLAY" 2>/dev/null &)
+  fi
+fi
 
 # Lance un workspace tmux : vi en onglets en haut (75%) + terminal en bas (25%)
 ide() {
@@ -173,3 +181,7 @@ if [[ -s "$HOME/.config/1password/service-account-token" ]]; then
   export OP_SERVICE_ACCOUNT_TOKEN="$(< "$HOME/.config/1password/service-account-token")"
 fi
 
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/plosco/.local/bin:$PATH"

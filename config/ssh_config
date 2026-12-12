@@ -5,7 +5,7 @@ Host nas
   IdentityFile ~/.ssh/id_rsa_nas
   IdentitiesOnly yes
 
-Host  lnx
+Host lnx
   HostName 10.0.0.68
   User plosco
   IdentityFile ~/.ssh/id_ed25519_lnx
@@ -15,3 +15,6 @@ Host  lnx
 Host mac
   HostName 10.0.0.38
   User plosco
+  IdentityFile ~/.ssh/id_ed25519_mac
+  IdentitiesOnly yes
+  PubKeyAuthentication yes
