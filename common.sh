@@ -110,6 +110,55 @@ require_file() {
   [[ -f "$1" ]] || die "Fichier introuvable : $1"
 }
 
+remove_dangling_config_link() {
+  local link="$1"
+  local former_target
+
+  [[ -L "$link" && ! -e "$link" ]] || return 0
+  # Keep trailing newlines in the link target for the diagnostic.
+  if ! former_target="$(readlink "$link" && printf '.')"; then
+    log_err "Lecture du lien obsolète impossible : $link"
+    return 1
+  fi
+  former_target="${former_target%$'\n.'}"
+  if ! rm -- "$link"; then
+    log_err "Suppression du lien obsolète impossible : $link"
+    return 1
+  fi
+  obsolete_config_links_removed=$((obsolete_config_links_removed + 1))
+  printf 'Lien obsolète supprimé : %q -> %q\n' "$link" "$former_target"
+}
+
+cleanup_config_backups() {
+  local target="$1"
+  local directory="${target%/*}"
+  local backup failed=0
+
+  if [[ ! -r "$directory" || ! -x "$directory" ]]; then
+    log_err "Lecture des sauvegardes impossible : $directory"
+    return 1
+  fi
+  for backup in "$target".bak.*; do
+    remove_dangling_config_link "$backup" || failed=1
+  done
+  return "$failed"
+}
+
+config_link_matches() {
+  local source="$1" target="$2"
+  local actual
+
+  [[ -f "$source" && -L "$target" && -e "$target" ]] &&
+    actual="$(readlink "$target" && printf '.')" &&
+    [[ "$actual" == "$source"$'\n.' ]]
+}
+
+validate_config_link() {
+  config_link_matches "$1" "$2" && return 0
+  log_err "Lien de configuration invalide : $2 (attendu : $1)"
+  return 1
+}
+
 link_config() {
   local source="$1"
   local target="$2"
@@ -117,9 +166,10 @@ link_config() {
 
   require_file "$source"
   mkdir -p "$(dirname "$target")"
+  remove_dangling_config_link "$target" || die "Déploiement impossible : $target"
 
   # Le lien existe déjà et pointe au bon endroit
-  if [[ -L "$target" && "$(readlink "$target")" == "$source" ]]; then
+  if config_link_matches "$source" "$target"; then
     log_ignored "$target"
     return
   fi

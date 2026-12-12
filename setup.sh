@@ -118,30 +118,33 @@ fi
 log_success "Installation de Synology Decrypt"
 
 log "Déploiement des configurations"
-# Zsh
-link_config "$CONFIG_DIR/zshrc" "$HOME/.zshrc"
-
-# Thème Oh My Zsh
-mkdir -p "$HOME/.oh-my-zsh/custom/themes"
-link_config "$CONFIG_DIR/plosco.zsh-theme" "$HOME/.oh-my-zsh/custom/themes/plosco.zsh-theme"
-
-# Vim
-link_config "$CONFIG_DIR/vimrc" "$HOME/.vimrc"
-
-# Neovim / LazyVim
-link_config "$CONFIG_DIR/lazy.lua" "$HOME/.config/nvim/lua/config/lazy.lua"
-link_config "$CONFIG_DIR/shell.lua" "$HOME/.config/nvim/lua/plugins/shell.lua"
-link_config "$CONFIG_DIR/theme.lua" "$HOME/.config/nvim/lua/plugins/theme.lua"
-link_config "$CONFIG_DIR/options.lua" "$HOME/.config/nvim/lua/config/options.lua"
-link_config "$CONFIG_DIR/keymaps.lua" "$HOME/.config/nvim/lua/config/keymaps.lua"
-if [[ -f "$CONFIG_DIR/formatting.lua" ]]; then
-  link_config "$CONFIG_DIR/formatting.lua" "$HOME/.config/nvim/lua/plugins/formatting.lua"
-fi
-
-if [[ -f "$CONFIG_DIR/ssh_config" ]]; then
-  chmod 600 "$CONFIG_DIR/ssh_config"
-  link_config "$CONFIG_DIR/ssh_config" "$HOME/.ssh/config"
-fi
+obsolete_config_links_removed=0
+config_sources=()
+config_targets=()
+while read -r filename destination optional; do
+  source_file="$CONFIG_DIR/$filename"
+  target="$HOME/$destination"
+  if [[ "$optional" == optional && ! -f "$source_file" ]]; then
+    continue
+  fi
+  if [[ "$filename" == ssh_config ]]; then
+    chmod 600 "$source_file"
+  fi
+  link_config "$source_file" "$target"
+  config_sources+=("$source_file")
+  config_targets+=("$target")
+done <<'CONFIGS'
+zshrc .zshrc
+plosco.zsh-theme .oh-my-zsh/custom/themes/plosco.zsh-theme
+vimrc .vimrc
+lazy.lua .config/nvim/lua/config/lazy.lua
+shell.lua .config/nvim/lua/plugins/shell.lua
+theme.lua .config/nvim/lua/plugins/theme.lua
+options.lua .config/nvim/lua/config/options.lua
+keymaps.lua .config/nvim/lua/config/keymaps.lua
+formatting.lua .config/nvim/lua/plugins/formatting.lua optional
+ssh_config .ssh/config optional
+CONFIGS
 log_success "Configuration des outils (zsh, vim, lazy)"
 
 # ==========================================================
@@ -155,6 +158,18 @@ nvim --headless -u NONE -i NONE -l "$SETUP_DIR/provision-mason.lua" "$CONFIG_DIR
   die "Échec du provisionnement Mason (voir les diagnostics ci-dessus)"
 echo
 log_success "Outils LSP"
+
+config_status=0
+for target in "${config_targets[@]}"; do
+  cleanup_config_backups "$target" || config_status=1
+done
+for index in "${!config_targets[@]}"; do
+  validate_config_link "${config_sources[index]}" "${config_targets[index]}" || config_status=1
+done
+log_info "Nombre de liens obsolètes supprimés : $obsolete_config_links_removed"
+if [[ "$config_status" != 0 ]]; then
+  die "Échec du provisionnement pour ${PLATFORM}"
+fi
 
 log_success "Install for ${PLATFORM} completed"
 
