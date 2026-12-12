@@ -1,0 +1,17 @@
+Host nas
+  HostName 10.0.0.2
+  User plosco
+  Port 73
+  IdentityFile ~/.ssh/id_rsa_nas
+  IdentitiesOnly yes
+
+Host  lnx
+  HostName 10.0.0.68
+  User plosco
+  IdentityFile ~/.ssh/id_ed25519_lnx
+  IdentitiesOnly yes
+  PubKeyAuthentication yes
+
+Host mac
+  HostName 10.0.0.38
+  User plosco
