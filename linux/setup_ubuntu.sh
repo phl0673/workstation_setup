@@ -16,18 +16,18 @@ echo ""
 # https://docs.docker.com/engine/install/ubuntu/
 for package in docker.io docker-compose docker-compose-v2 docker-doc docker-buildx podman-docker containerd runc; do
   if [[ "$(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null)" == installed ]]; then
-    die "Conflit Docker : vérifier le paquet $package avant de relancer"
+    die "Docker conflict: check package $package before rerunning"
   fi
 done
 
 configure_ubuntu_region() {
   local keyboard=/etc/default/keyboard settings
-  log "Configuration régionale Ubuntu"
+  log "Configuring Ubuntu regional settings"
   sudo env DEBIAN_FRONTEND=noninteractive apt install -y locales keyboard-configuration console-setup
   sudo locale-gen en_US.UTF-8
   sudo update-locale --reset LANG=en_US.UTF-8 LANGUAGE=en_US:en
 
-  # X et la console partagent ce fichier. KMAP peut remplacer les réglages XKB.
+  # X and the console share this file. KMAP can override XKB settings.
   settings="$(awk '
     !/^[[:space:]]*(KMAP|XKBLAYOUT|XKBVARIANT)[[:space:]]*=/
     END {
@@ -44,7 +44,7 @@ configure_ubuntu_region() {
 install_ubuntu_services() {
   local docker_arch service installer_user user_groups
   configure_ubuntu_region
-  log "Installation des services Ubuntu"
+  log "Installing Ubuntu services"
 
   if [[ ! -f /etc/apt/sources.list.d/docker.sources && ! -f /etc/apt/sources.list.d/docker.list ]]; then
     sudo install -m 0755 -d /etc/apt/keyrings
@@ -77,14 +77,14 @@ SOURCES
   if [[ "$EUID" == 0 && -n "${SUDO_USER:-}" ]]; then
     installer_user="$SUDO_USER"
   fi
-  # Interroger le compte plutôt que les groupes de la session en cours.
+  # Query the account rather than the current session's groups.
   user_groups="$(id -nG -- "$installer_user")"
   if [[ "$installer_user" != root && " $user_groups " != *" docker "* ]]; then
-    log_warn "Le groupe docker accorde des privilèges équivalents à root."
+    log_warn "The docker group grants root-equivalent privileges."
     sudo usermod -aG docker -- "$installer_user"
-    log_info "Ajout de $installer_user au groupe docker. Déconnectez-vous puis reconnectez-vous pour activer cet accès."
+    log_info "Added $installer_user to the docker group. Log out and log back in to activate this access."
   fi
 
   sudo systemctl set-default multi-user.target
-  log_success "Services Ubuntu et démarrage en mode console"
+  log_success "Ubuntu services installed and console boot configured"
 }

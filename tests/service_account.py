@@ -48,7 +48,7 @@ test "$OP_SERVICE_ACCOUNT_TOKEN" = "$EXPECTED"
             ) as child:
                 output = b""
                 if prompt is not None:
-                    while not output.endswith(b" : "):
+                    while not output.endswith(b": "):
                         assert select.select([child.stdout], [], [], 5)[0]
                         chunk = os.read(child.stdout.fileno(), 4096)
                         assert chunk
@@ -63,7 +63,7 @@ test "$OP_SERVICE_ACCOUNT_TOKEN" = "$EXPECTED"
                 output += child.communicate(timeout=5)[0]
                 assert all(x.encode() not in output for x in (valid, invalid))
                 if outage:
-                    assert b"Jeton conserv" in output and b"saisie" not in output
+                    assert b"Token preserved" in output and b"hidden input" not in output
                     assert outage.encode() not in output
                 assert (child.returncode == 0) == success
         finally:

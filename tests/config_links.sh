@@ -81,7 +81,7 @@ for scenario in macos ubuntu googlebook; do
   done
 
   run_setup || fail "Initial setup failed"
-  assert_output "Nombre de liens obsolètes supprimés : 3"
+  assert_output "Number of obsolete links removed: 3"
   assert_output "$ssh_config -> $intermediate"
   assert_output "$dangling_backup -> $intermediate"
   assert_output "$dangling_backup.bak -> $intermediate"
@@ -103,22 +103,22 @@ for scenario in macos ubuntu googlebook; do
   done
 
   run_setup || fail "Repeat setup failed"
-  assert_output "Nombre de liens obsolètes supprimés : 0"
-  if grep -Fq 'Lien obsolète supprimé' "$root/output"; then fail "Cleanup repeated"; fi
+  assert_output "Number of obsolete links removed: 0"
+  if grep -Fq 'Removed obsolete link' "$root/output"; then fail "Cleanup repeated"; fi
 
   ln -s "$intermediate" "$dangling_backup"
   ln -s "$intermediate" "$dangling_backup.bak"
   if fail_removal=yes run_setup; then fail "Cleanup failure reported success"; fi
-  assert_output "Suppression du lien obsolète impossible : $dangling_backup"
-  assert_output "Nombre de liens obsolètes supprimés : 1"
-  assert_output "Échec du provisionnement pour $scenario"
+  assert_output "Failed to remove obsolete link: $dangling_backup"
+  assert_output "Number of obsolete links removed: 1"
+  assert_output "Provisioning failed for $scenario"
   assert_target "$dangling_backup" "$intermediate"
   assert_absent "$dangling_backup.bak"
   if grep -Fq "Install for $scenario completed" "$root/output"; then fail "Success logged"; fi
 
   if break_validation=yes run_setup; then fail "Validation failure reported success"; fi
   assert_absent "$dangling_backup"
-  assert_output "Lien de configuration invalide : $HOME/.vimrc"
+  assert_output "Invalid configuration link: $HOME/.vimrc"
   assert_target "$HOME/.vimrc" "$HOME/missing-vimrc"
   printf 'PASS %s shared configuration links\n' "$scenario"
 done

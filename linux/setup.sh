@@ -5,9 +5,9 @@ if [[ "$(uname -r | tr '[:upper:]' '[:lower:]')" == *android* ]]; then
 else
   require_file /etc/os-release
   source /etc/os-release
-  [[ "$ID" == ubuntu ]] || die "Distribution Linux non prise en charge"
+  [[ "$ID" == ubuntu ]] || die "Unsupported Linux distribution"
   if [[ ! -d /run/systemd/system ]] || ! command -v systemctl >/dev/null; then
-    die "Ubuntu nécessite systemd"
+    die "Ubuntu requires systemd"
   fi
   PLATFORM=ubuntu
 fi
@@ -17,7 +17,7 @@ ARCH="$(uname -m)"
 case "$ARCH" in
   aarch64|arm64) NVIM_PKG="nvim-linux-arm64" ;;
   x86_64|amd64) NVIM_PKG="nvim-linux-x86_64" ;;
-  *) die "Architecture non prise en charge par ce script : $ARCH" ;;
+  *) die "Unsupported architecture for this script: $ARCH" ;;
 esac
 
 if [[ "$PLATFORM" == googlebook ]]; then
@@ -26,23 +26,23 @@ else
   source "$SETUP_DIR/linux/setup_ubuntu.sh"
 fi
 
-log "Mise à jour du système et installation des paquets de base"
+log "Updating system and installing base packages"
 sudo apt update
 sudo apt upgrade -y
 sudo apt install -y git curl wget gnupg zsh zenity xdg-desktop-portal-gtk eza bat tmux \
-  build-essential ripgrep fd-find unzip nodejs lz4 python3 python3-venv openssl shellcheck openssh-client gh ca-certificates
+  build-essential ripgrep fd-find unzip nodejs lz4 python3 python3-venv openssl shellcheck openssh-client gh ca-certificates cifs-utils
 
 if ! command -v npm >/dev/null 2>&1; then
   sudo apt install -y npm
 fi
 
-log_success "Mise à jour du système et installation des paquets de base"
+log_success "System updated and base packages installed"
 
 if [[ "$PLATFORM" == ubuntu ]]; then
   install_ubuntu_services
 fi
 
-log "Installation de Neovim"
+log "Installing Neovim"
 CURRENT_NVIM=""
 if command -v nvim >/dev/null 2>&1; then
   CURRENT_NVIM="$(nvim --version | sed -n '1s/^NVIM v//p')"
@@ -61,22 +61,22 @@ if [[ "$CURRENT_NVIM" != "$NVIM_VERSION" ]]; then
   rm -rf "$TMP_DIR"
   trap - EXIT
 else
-  log_ignored "Neovim $NVIM_VERSION déjà installé"
+  log_ignored "Neovim $NVIM_VERSION already installed"
 fi
 
-log_success "Installation & config de Neovim"
+log_success "Neovim installed & configured"
 # ==========================================================
 # 1Password CLI
 # ==========================================================
 
-log "Installation de 1Password CLI"
+log "Installing 1Password CLI"
 
 if ! command -v op >/dev/null 2>&1; then
   OP_ARCH="$(dpkg --print-architecture)"
 
   case "$OP_ARCH" in
     amd64|arm64) ;;
-    *) die "Architecture non prise en charge par 1Password CLI : $OP_ARCH" ;;
+    *) die "Unsupported architecture for 1Password CLI: $OP_ARCH" ;;
   esac
 
   sudo install -d -m 755 /usr/share/keyrings
@@ -100,13 +100,13 @@ if ! command -v op >/dev/null 2>&1; then
   sudo apt update
   sudo apt install -y 1password-cli
 else
-  log_ignored "1Password CLI déjà installé : $(op --version)"
+  log_ignored "1Password CLI already installed: $(op --version)"
 fi
 
-log_success "Installation de 1Password CLI"
+log_success "1Password CLI installed"
 prepare_service_account
 
-log "Configuration du switch automatique vers Zsh dans ~/.bashrc"
+log "Configuring automatic switch to Zsh in ~/.bashrc"
 # shellcheck disable=SC2016
 BASHRC_HOOK='if [ -t 1 ] && [ -x "$(command -v zsh)" ] && [ "$SHELL" != "$(command -v zsh)" ]; then
     export SHELL="$(command -v zsh)"
@@ -114,7 +114,7 @@ BASHRC_HOOK='if [ -t 1 ] && [ -x "$(command -v zsh)" ] && [ "$SHELL" != "$(comma
 fi'
 
 if [[ ! -f "$HOME/.bashrc" ]] || ! grep -qF 'exec zsh -l' "$HOME/.bashrc"; then
-  printf '\n# Bascule automatique vers ZSH\n%s\n' "$BASHRC_HOOK" >> "$HOME/.bashrc"
+  printf '\n# Automatically switch to Zsh\n%s\n' "$BASHRC_HOOK" >> "$HOME/.bashrc"
 else
-  log_ignored "Bascule vers Zsh déjà configurée"
+  log_ignored "Switch to Zsh already configured"
 fi

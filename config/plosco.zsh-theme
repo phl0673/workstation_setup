@@ -1,26 +1,26 @@
-# Flèche d'état adoucie (vert menthe / rouge brique doux)
+# Soft status arrow (mint green / soft brick red)
 function toon {
   echo -n "%(?.%F{114}.%F{167})➜%f "
 }
 
-# Venv Python doux (ambre/sable)
+# Soft Python venv (amber/sand)
 function python_virtualenv_info {
   if [ -n "$VIRTUAL_ENV" ]; then
     echo " %F{215}($(basename "$VIRTUAL_ENV"))%f"
   fi
 }
 
-# Prompt principal
-# 242 = gris ardoise doux pour les crochets
-# 222 = jaune sable / vanille pour la date
-# 110 = bleu pastel pour user@host
-# 151 = vert sauge / cyan feutré pour le path
+# Main prompt
+# 242 = soft slate gray for brackets
+# 222 = sand yellow / vanilla for date
+# 110 = pastel blue for user@host
+# 151 = sage green / muted cyan for path
 PROMPT='%F{242}[ %F{222}%D %t %F{242}] [ %F{110}%n@%m%F{242}: %F{151}%~ $(git_prompt_info)$(python_virtualenv_info)%F{242} ]%f
 $(toon)$ '
 
-# Thème Git moins agressif
-# 114 = vert sauge doux
-# 167 = corail / rouge brique
+# Softer Git theme
+# 114 = soft sage green
+# 167 = coral / brick red
 ZSH_THEME_GIT_PROMPT_PREFIX="%F{114}("
 ZSH_THEME_GIT_PROMPT_SUFFIX="%F{114})"
 ZSH_THEME_GIT_PROMPT_CLEAN="%F{114}✔"

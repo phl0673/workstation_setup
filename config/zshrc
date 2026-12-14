@@ -146,24 +146,24 @@ if [[ "$(uname -s)" == Linux && "$(uname -r)" == *[Aa][Nn][Dd][Rr][Oo][Ii][Dd]* 
   fi
 fi
 
-# Lance un workspace tmux : vi en onglets en haut (75%) + terminal en bas (25%)
+# Launch a tmux workspace: vi tabs on top (75%) + terminal at the bottom (25%)
 ide() {
   local vim_cmd="vi"
   command -v nvim >/dev/null && vim_cmd="nvim"
 
   if [ $# -gt 0 ]; then
-    # -p ouvre chaque fichier passé en argument dans un onglet Vim distinct
+    # -p opens each file passed as an argument in a separate Vim tab
     vim_cmd="vi -p ${(q)@}"
   fi
 
   if [ -n "$TMUX" ]; then
-    # Déjà dans tmux : crée une nouvelle fenêtre propre
+    # Already inside tmux: create a clean new window
     tmux new-window -c "$PWD"
     tmux split-window -v -p 25 -c "$PWD"
     tmux select-pane -U
     tmux send-keys "$vim_cmd" C-m
   else
-    # Hors tmux : démarre une nouvelle session attachée
+    # Outside tmux: start a new attached session
     local session="dev_$(basename "$PWD" | tr '.' '_')"
     tmux new-session -d -s "$session" -c "$PWD"
     tmux split-window -v -p 25 -t "$session" -c "$PWD"

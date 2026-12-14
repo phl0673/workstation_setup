@@ -12,7 +12,7 @@ echo "       \`.__.-.__.-'"
 echo ""
 echo "    M A C   S E T U P"
 echo ""
-# Lu par setup.sh après le chargement de ce fichier.
+# Read by setup.sh after sourcing this file.
 # shellcheck disable=SC2034
 PLATFORM=macos
 
@@ -21,30 +21,30 @@ init_homebrew() {
   case "$(uname -m)" in
     arm64) binary=/opt/homebrew/bin/brew ;;
     x86_64) binary=/usr/local/bin/brew ;;
-    *) die "Architecture macOS non prise en charge : $(uname -m)" ;;
+    *) die "Unsupported macOS architecture: $(uname -m)" ;;
   esac
   if [[ ! -x "$binary" ]]; then
     if command -v brew >/dev/null; then
       binary="$(command -v brew)"
     else
       installer="$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" ||
-        die "Téléchargement de Homebrew impossible"
-      sudo -v || die "Autorisation administrateur requise pour Homebrew"
-      NONINTERACTIVE=1 /bin/bash -c "$installer" || die "Installation de Homebrew impossible"
+        die "Failed to download Homebrew"
+      sudo -v || die "Administrator authorization required for Homebrew"
+      NONINTERACTIVE=1 /bin/bash -c "$installer" || die "Failed to install Homebrew"
     fi
   fi
-  env_script="$("$binary" shellenv bash)" || die "Initialisation de Homebrew impossible"
+  env_script="$("$binary" shellenv bash)" || die "Failed to initialize Homebrew"
   eval "$env_script"
   export PATH="$HOME/.local/bin:$PATH"
-  brew --version || die "Homebrew indisponible"
-  brew update || die "Échec de brew update"
-  brew upgrade --no-ask || die "Échec de brew upgrade"
+  brew --version || die "Homebrew unavailable"
+  brew update || die "brew update failed"
+  brew upgrade --no-ask || die "brew upgrade failed"
 }
 
 brew_install_missing() {
   local kind="$1" package="$2"
   if ! brew list "--$kind" --versions "$package" >/dev/null 2>&1; then
-    brew install --no-ask "--$kind" "$package" || die "Échec de l’installation : $package"
+    brew install --no-ask "--$kind" "$package" || die "Installation failed: $package"
   fi
 }
 
@@ -53,7 +53,7 @@ mac_cli() {
   if ! "$binary" "$option" >/dev/null 2>&1; then
     brew_install_missing "$kind" "$package"
     hash -r
-    "$binary" "$option" >/dev/null || die "Commande indisponible : $binary $option"
+    "$binary" "$option" >/dev/null || die "Command unavailable: $binary $option"
   fi
 }
 
@@ -77,7 +77,7 @@ configure_compose() {
     return
   fi
   if [[ -e "$plugin_dir/docker-compose" || -L "$plugin_dir/docker-compose" ]]; then
-    die "Plugin Compose existant non fonctionnel : $plugin_dir/docker-compose"
+    die "Existing Compose plugin is non-functional: $plugin_dir/docker-compose"
   fi
   if ! docker-compose docker-cli-plugin-metadata >/dev/null 2>&1; then
     brew_install_missing formula docker-compose
@@ -85,10 +85,10 @@ configure_compose() {
   else
     binary="$(command -v docker-compose)"
   fi
-  [[ -x "$binary" ]] || die "Plugin Compose introuvable : $binary"
+  [[ -x "$binary" ]] || die "Compose plugin not found: $binary"
   mkdir -p "$plugin_dir"
   ln -s "$binary" "$plugin_dir/docker-compose"
-  docker compose version || die "Docker Compose indisponible"
+  docker compose version || die "Docker Compose unavailable"
 }
 
 install_guitar_pro() (
@@ -102,21 +102,21 @@ install_guitar_pro() (
     done
   done
 
-  work="$(mktemp -d)" || die "Répertoire temporaire Guitar Pro impossible"
+  work="$(mktemp -d)" || die "Failed to create temporary directory for Guitar Pro"
   trap 'rm -rf "$work"' EXIT
   trap 'exit 1' HUP INT TERM
   pkg="$work/guitar-pro-8.pkg"
   curl -fsSL --proto '=https' --connect-timeout 30 --max-time 1800 \
     https://downloads.guitar-pro.com/gp8/stable/guitar-pro-8-setup.pkg -o "$pkg" ||
-    die "Téléchargement de Guitar Pro impossible"
+    die "Failed to download Guitar Pro"
   signature="$(LC_ALL=C /usr/sbin/pkgutil --check-signature "$pkg")" &&
     grep -Eq '^[[:space:]]*1[.] Developer ID Installer: Arobas Music [(]4S4DG3MFJC[)][[:space:]]*$' <<< "$signature" ||
-    die "Signature Arobas Music de Guitar Pro non vérifiée"
+    die "Guitar Pro Arobas Music signature not verified"
   /usr/sbin/spctl --assess --type install "$pkg" ||
-    die "Validation Gatekeeper de Guitar Pro impossible"
+    die "Guitar Pro Gatekeeper validation failed"
   sudo /usr/sbin/installer -pkg "$pkg" -target / ||
-    die "Échec de l’installation de Guitar Pro"
-  [[ -d "/Applications/Guitar Pro 8.app" ]] || die "Guitar Pro 8 introuvable après installation"
+    die "Guitar Pro installation failed"
+  [[ -d "/Applications/Guitar Pro 8.app" ]] || die "Guitar Pro 8 not found after installation"
 )
 
 init_homebrew
@@ -126,21 +126,21 @@ mac_cli neovim nvim
 mac_cli 1password-cli op --version cask
 prepare_service_account
 mac_cli node node
-npm --version >/dev/null || die "npm requis pour Mason"
+npm --version >/dev/null || die "npm required for Mason"
 if ! python3 -c 'import venv, ensurepip' >/dev/null 2>&1; then
   brew_install_missing formula python
   python_prefix="$(brew --prefix python)"
   export PATH="$python_prefix/bin:$PATH"
-  python3 -c 'import venv, ensurepip' || die "Python avec venv requis"
+  python3 -c 'import venv, ensurepip' || die "Python with venv required"
 fi
 
-# LibreSSL fourni par macOS ne prend pas en charge pkey -check.
+# LibreSSL provided by macOS does not support pkey -check.
 if ! openssl pkey -help 2>&1 | grep -w check >/dev/null; then
   OPENSSL_BIN="$(brew --prefix openssl)/bin/openssl"
   if [[ ! -x "$OPENSSL_BIN" ]]; then
     brew_install_missing formula openssl
   fi
-  "$OPENSSL_BIN" pkey -help 2>&1 | grep -w check >/dev/null || die "OpenSSL pkey -check requis"
+  "$OPENSSL_BIN" pkey -help 2>&1 | grep -w check >/dev/null || die "OpenSSL pkey -check required"
 fi
 
 mac_cli ripgrep rg

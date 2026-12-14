@@ -1,29 +1,29 @@
-" --- 0. Base indispensable (quitte le mode compatibilité vi) ---
+" --- 0. Essential baseline (disable vi compatibility mode) ---
 set nocompatible
 filetype plugin indent on
 
-" --- 1. Colorisation syntaxique (Python, Shell, JSON...) ---
+" --- 1. Syntax highlighting (Python, Shell, JSON...) ---
 syntax enable
 set background=dark
 set t_Co=256
-set number                  " Numéros de ligne
+set number                  " Line numbers
 
-" --- 2. Match des parenthèses, crochets et accolades ---
-set showmatch               " Surligne brièvement la parenthèse correspondante à la frappe
-set matchpairs+=<:>         " Étend la touche % aux chevrons < > en plus de (), [], {}
-runtime! macros/matchit.vim " Étend la touche % aux blocs (if/else/fi, def/return...)
+" --- 2. Parenthesis, bracket, and brace matching ---
+set showmatch               " Briefly highlight matching bracket when typing
+set matchpairs+=<:>         " Extend % to angle brackets < > in addition to (), [], {}
+runtime! macros/matchit.vim " Extend % to blocks (if/else/fi, def/return...)
 
-" --- 3. Auto-complétion native (sans plugin) ---
-set wildmenu                " Menu visuel de complétion dans la barre de commande (:e, :find...)
+" --- 3. Native auto-completion (no plugin) ---
+set wildmenu                " Visual completion menu in command line (:e, :find...)
 set wildmode=longest:full,full
 set completeopt=menu,menuone,noselect
 
-" Complétion intelligente avec la touche Tab en mode Insertion
+" Smart completion with Tab in Insert mode
 inoremap <expr> <Tab> pumvisible() ? "\<C-n>" : (col('.') > 1 && getline('.')[col('.')-2] =~ '\k' ? "\<C-n>" : "\<Tab>")
 inoremap <expr> <S-Tab> pumvisible() ? "\<C-p>" : "\<S-Tab>"
 
-" --- 4. Indentation propre pour Python & Shell ---
-set expandtab               " Remplace les tabulations par des espaces (vital en Python)
+" --- 4. Clean indentation for Python & Shell ---
+set expandtab               " Replace tabs with spaces (essential for Python)
 set tabstop=4
 set shiftwidth=4
 set softtabstop=4
@@ -33,15 +33,15 @@ set splitbelow
 set splitright
 set mouse=""
 
-" --- 6. Ouverture dans de nouveaux onglets & navigation Ctrl+Flèches ---
-" Ouvre automatiquement chaque fichier passé en argument dans un onglet dédié
+" --- 6. Open in new tabs & tab navigation ---
+" Automatically open each file passed as an argument in its own tab
 autocmd VimEnter * if argc() > 1 | tab all | endif
 
-" Navigation entre onglets en mode Normal et Insertion avec Ctrl+Gauche / Ctrl+Droite
+" Switch between tabs in Normal mode with Tab / Shift+Tab
 nnoremap <tab> :tabnext<CR>
 nnoremap <S-Tab> :tabprevious<CR>
 
-" --- 7. Ouvrir :e et :Ex directement dans un nouvel onglet ---
+" --- 7. Open :e and :Ex directly in a new tab ---
 cnoreabbrev <expr> e (getcmdtype() == ':' && getcmdline() ==# 'e') ? 'tabe' : 'e'
 let g:netrw_browse_split = 3
 

@@ -13,53 +13,53 @@ export PATH="$HOME/.local/bin:$PATH"
 case "$(uname -s)" in
   Linux) source "$SETUP_DIR/linux/setup.sh" ;;
   Darwin) source "$SETUP_DIR/mac/setup.sh" ;;
-  *) die "Plateforme non prise en charge" ;;
+  *) die "Unsupported platform" ;;
 esac
 
 configure_git_identity
 
 if gh auth status >/dev/null 2>&1; then
-  log_info "GitHub CLI : authentification confirmée"
+  log_info "GitHub CLI: authentication confirmed"
 else
-  log_warn "GitHub CLI : authentification non confirmée. Vérifier avec gh auth status."
+  log_warn "GitHub CLI: authentication not confirmed. Check with gh auth status."
 fi
 
-log "Installation de Oh My Zsh"
+log "Installing Oh My Zsh"
 if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
   installer="$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
   KEEP_ZSHRC=yes RUNZSH=no CHSH=no sh -c "$installer" "" --unattended
 else
-  log_ignored "Oh My Zsh déjà installé"
+  log_ignored "Oh My Zsh already installed"
 fi
 
-log_success  "Installation & config de Oh My Zsh"
+log_success "Oh My Zsh installed & configured"
 
-log "Installation de Codex"
+log "Installing Codex"
 if ! command -v codex >/dev/null 2>&1; then
     curl -fsSL https://chatgpt.com/codex/install.sh | sh
 fi
-codex --version || die "Codex CLI indisponible"
+codex --version || die "Codex CLI unavailable"
 log_success "Codex installed"
 
-log "Installation de Antigravity CLI"
+log "Installing Antigravity CLI"
 if ! command -v agy >/dev/null 2>&1; then
   curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir "$HOME/.local/bin"
 fi
-agy --version || die "Vérifier la compatibilité Antigravity CLI avec $(uname -s) $(uname -m)"
-log_success "Antigravity CLI installé"
+agy --version || die "Check Antigravity CLI compatibility with $(uname -s) $(uname -m)"
+log_success "Antigravity CLI installed"
 
-log "Installation de LazyVim"
+log "Installing LazyVim"
 mkdir -p "$HOME/.config"
 if [[ ! -d "$HOME/.config/nvim" ]]; then
   git clone https://github.com/LazyVim/starter "$HOME/.config/nvim"
   rm -rf "$HOME/.config/nvim/.git"
 else
-  log_ignored "Configuration Neovim déjà présente"
+  log_ignored "Neovim configuration already present"
 fi
 
-log_success "Installation & config de LazyVim"
+log_success "LazyVim installed & configured"
 
-log "Installation de Synology Decrypt"
+log "Installing Synology Decrypt"
 SYNOLOGY_DECRYPT_DIR="$HOME/dev/synology-decrypt"
 SYNOLOGY_DECRYPT_REPO="https://github.com/phl0673/synology-decrypt.git"
 SYNOLOGY_DECRYPT_BRANCH="fix-absolute-input-path"
@@ -74,15 +74,15 @@ if [[ ! -d "$SYNOLOGY_DECRYPT_DIR" ]]; then
   git clone --branch "$SYNOLOGY_DECRYPT_BRANCH" "$SYNOLOGY_DECRYPT_REPO" "$SYNOLOGY_DECRYPT_DIR"
 else
   if [[ ! -d "$SYNOLOGY_DECRYPT_DIR/.git" ]]; then
-    die "Le dossier existe mais n'est pas un dépôt Git : $SYNOLOGY_DECRYPT_DIR"
+    die "Directory exists but is not a Git repository: $SYNOLOGY_DECRYPT_DIR"
   fi
 
   CURRENT_BRANCH="$(git -C "$SYNOLOGY_DECRYPT_DIR" branch --show-current)"
   if [[ "$CURRENT_BRANCH" != "$SYNOLOGY_DECRYPT_BRANCH" ]]; then
-    die "Branche incorrecte dans Synology Decrypt : $CURRENT_BRANCH (attendu : $SYNOLOGY_DECRYPT_BRANCH)"
+    die "Incorrect branch in Synology Decrypt: $CURRENT_BRANCH (expected: $SYNOLOGY_DECRYPT_BRANCH)"
   fi
 
-  log_ignored "Dépôt Synology Decrypt déjà présent sur la branche $CURRENT_BRANCH"
+  log_ignored "Synology Decrypt repository already present on branch $CURRENT_BRANCH"
 fi
 
 if [[ ! -x "$VENV_DIR/bin/python" ]]; then
@@ -108,16 +108,16 @@ KEYS
 provision_key "$PRIVATE_KEY_FILE" "op://cli-access-only/Synology-CloudSync-PrivateKey/private_key" pem
 if [[ -s "$PRIVATE_KEY_FILE" ]]; then
   echo
-  log_info "Clé privée Synology :"
+  log_info "Synology private key:"
   log_info "  $PRIVATE_KEY_FILE"
-  log_info "Permissions : 600"
-  log_info "Commande de déchiffrement :"
-  log_info "  $VENV_DIR/bin/python -m syndecrypt -k \"$PRIVATE_KEY_FILE\" -O <dossier_sortie> <fichier_chiffré>..."
+  log_info "Permissions: 600"
+  log_info "Decryption command:"
+  log_info "  $VENV_DIR/bin/python -m syndecrypt -k \"$PRIVATE_KEY_FILE\" -O <output_dir> <encrypted_file>..."
 fi
 
-log_success "Installation de Synology Decrypt"
+log_success "Synology Decrypt installed"
 
-log "Déploiement des configurations"
+log "Deploying configurations"
 obsolete_config_links_removed=0
 config_sources=()
 config_targets=()
@@ -145,19 +145,19 @@ keymaps.lua .config/nvim/lua/config/keymaps.lua
 formatting.lua .config/nvim/lua/plugins/formatting.lua optional
 ssh_config .ssh/config optional
 CONFIGS
-log_success "Configuration des outils (zsh, vim, lazy)"
+log_success "Tools configured (zsh, vim, lazy)"
 
 # ==========================================================
-# Synchronisation des plugins et outils LSP
+# Sync plugins and LSP tools
 # ==========================================================
 
-log "Installation des plugins LazyVim manquants et des outils Mason"
+log "Installing missing LazyVim plugins and Mason tools"
 check_npm_cache
-nvim --headless "+Lazy! install" +qa || die "Installation des plugins LazyVim impossible"
+nvim --headless "+Lazy! install" +qa || die "Failed to install LazyVim plugins"
 nvim --headless -u NONE -i NONE -l "$SETUP_DIR/provision-mason.lua" "$CONFIG_DIR/shell.lua" ||
-  die "Échec du provisionnement Mason (voir les diagnostics ci-dessus)"
+  die "Mason provisioning failed (see diagnostics above)"
 echo
-log_success "Outils LSP"
+log_success "LSP tools"
 
 config_status=0
 for target in "${config_targets[@]}"; do
@@ -166,11 +166,11 @@ done
 for index in "${!config_targets[@]}"; do
   validate_config_link "${config_sources[index]}" "${config_targets[index]}" || config_status=1
 done
-log_info "Nombre de liens obsolètes supprimés : $obsolete_config_links_removed"
+log_info "Number of obsolete links removed: $obsolete_config_links_removed"
 if [[ "$config_status" != 0 ]]; then
-  die "Échec du provisionnement pour ${PLATFORM}"
+  die "Provisioning failed for ${PLATFORM}"
 fi
 
 log_success "Install for ${PLATFORM} completed"
 
-log_box "Setup terminé avec succès" "$GREEN"
+log_box "Setup completed successfully" "$GREEN"

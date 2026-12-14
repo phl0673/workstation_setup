@@ -18,7 +18,7 @@ require("lazy").setup({
 	spec = {
 		-- add LazyVim and import its plugins
 		{ "LazyVim/LazyVim", import = "lazyvim.plugins" },
-		-- Active l'écosystème Python complet (Pyright + Ruff + Tree-sitter + venv)
+		-- Enable full Python ecosystem (Pyright + Ruff + Tree-sitter + venv)
 		{ import = "lazyvim.plugins.extras.lang.python" },
 		{ import = "lazyvim.plugins.extras.lang.json" },
 		{ import = "lazyvim.plugins.extras.lang.yaml" },

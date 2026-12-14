@@ -1,5 +1,5 @@
 return {
-  -- 1. Assure l'installation automatique via Mason
+  -- 1. Ensure automatic installation via Mason
   {
     "mason-org/mason.nvim",
     opts = {
@@ -10,7 +10,7 @@ return {
       },
     },
   },
-  -- 2. Active le serveur LSP bashls
+  -- 2. Enable the bashls LSP server
   {
     "neovim/nvim-lspconfig",
     opts = {
@@ -19,7 +19,7 @@ return {
       },
     },
   },
-  -- 3. Active le formatage automatique avec shfmt sur sh et zsh
+  -- 3. Enable automatic formatting with shfmt for sh and zsh
   {
     "stevearc/conform.nvim",
     opts = {

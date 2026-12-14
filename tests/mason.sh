@@ -55,11 +55,11 @@ test "$(wc -l < "$root/calls")" -eq 3
 gate
 test ! -s "$root/calls"
 mv "$bin/shfmt" "$root/old"
-INCOMPLETE=1 expect_error 'Exécutable Mason absent'
+INCOMPLETE=1 expect_error 'Missing Mason executable'
 gate
 test "$(cat "$root/calls")" = shfmt
 echo 'exit 9' >> "$bin/shfmt"
-expect_error 'échec (9)'
+expect_error 'failed (9)'
 npm() { echo "$root"; }
 check_npm_cache
 find() { echo "$root/foreign"; }

@@ -1,6 +1,6 @@
 [colors.primary]
 background = "#000000"
-# Remplace #ffffff par un blanc cassé / gris doux :
+# Replace #ffffff with an off-white / soft gray:
 foreground = "#d8dee9"
 
 [colors.normal]
@@ -11,7 +11,7 @@ yellow  = "#ebcb8b"
 blue    = "#8be9fd"
 magenta = "#ff79c6"
 cyan    = "#8be9fd"
-# white normal plus feutré (gris perle) :
+# Muted normal white (pearl gray):
 white   = "#d8dee9"
 
 [colors.bright]
@@ -22,5 +22,5 @@ yellow  = "#f0d399"
 blue    = "#d6acff"
 magenta = "#ff92df"
 cyan    = "#a4ffff"
-# white bright doux (sans être un néon) :
+# Soft bright white (not harsh neon):
 white   = "#e5e9f0"

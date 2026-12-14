@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Réglages graphiques dans config/zshrc
+# Graphical settings in config/zshrc
 echo ""
 echo "       .d8888888b."
 echo "     d88P'    'Y88b"
